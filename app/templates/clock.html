@@ -1,0 +1,189 @@
+{% extends "base.html" %}
+{% block title %} — Clock{% endblock %}
+
+{% block content %}
+<div class="row g-4">
+
+  <!-- Settings -->
+  <div class="col-12 col-lg-5">
+    <div class="card bg-dark border-secondary">
+      <div class="card-header"><i class="bi bi-clock me-2 text-info"></i>Clock Settings</div>
+      <div class="card-body d-flex flex-column gap-3">
+
+        <div>
+          <label class="form-label small text-secondary">Time Format</label>
+          <select class="form-select bg-dark text-white border-secondary" id="time-format">
+            <option value="%H:%M">HH:MM</option>
+            <option value="%H:%M:%S">HH:MM:SS</option>
+            <option value="%I:%M %p">12-hour (HH:MM AM/PM)</option>
+          </select>
+        </div>
+
+        <div>
+          <label class="form-label small text-secondary">Date Format</label>
+          <select class="form-select bg-dark text-white border-secondary" id="date-format">
+            <option value="%d-%m-%Y">DD-MM-YYYY</option>
+            <option value="%Y-%m-%d">YYYY-MM-DD</option>
+            <option value="%d %b %Y">DD Mon YYYY</option>
+            <option value="" data-no-date="1">No Date</option>
+          </select>
+        </div>
+
+        <div class="row g-2">
+          <div class="col-6">
+            <label class="form-label small text-secondary">Time Color</label>
+            <input type="color" class="form-control form-control-color w-100 bg-dark border-secondary"
+                   id="time-color" value="#00dcff">
+          </div>
+          <div class="col-6">
+            <label class="form-label small text-secondary">Date Color</label>
+            <input type="color" class="form-control form-control-color w-100 bg-dark border-secondary"
+                   id="date-color" value="#aaaaaa">
+          </div>
+        </div>
+
+        <div class="row g-2">
+          <div class="col-6">
+            <label class="form-label small text-secondary">Clock Font</label>
+            <select class="form-select bg-dark text-white border-secondary" id="clock-font">
+              <option value="5x8">5x8</option>
+              <option value="6x10">6x10</option>
+              <option value="6x12">6x12</option>
+              <option value="7x13">7x13</option>
+              <option value="7x13B">7x13B (Bold)</option>
+              <option value="9x15">9x15</option>
+            </select>
+          </div>
+          <div class="col-6">
+            <label class="form-label small text-secondary">Date Font</label>
+            <select class="form-select bg-dark text-white border-secondary" id="date-font">
+              <option value="5x8">5x8</option>
+              <option value="4x6">4x6</option>
+              <option value="6x10">6x10</option>
+              <option value="6x12">6x12</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="row g-2">
+          <div class="col-3">
+            <label class="form-label small text-secondary">Clock X</label>
+            <input type="number" class="form-control bg-dark text-white border-secondary"
+                   id="clock-x" value="2" min="0" max="63">
+          </div>
+          <div class="col-3">
+            <label class="form-label small text-secondary">Clock Y</label>
+            <input type="number" class="form-control bg-dark text-white border-secondary"
+                   id="clock-y" value="1" min="0" max="31">
+          </div>
+          <div class="col-3">
+            <label class="form-label small text-secondary">Date X</label>
+            <input type="number" class="form-control bg-dark text-white border-secondary"
+                   id="date-x" value="2" min="0" max="63">
+          </div>
+          <div class="col-3">
+            <label class="form-label small text-secondary">Date Y</label>
+            <input type="number" class="form-control bg-dark text-white border-secondary"
+                   id="date-y" value="11" min="0" max="31">
+          </div>
+        </div>
+
+        <button class="btn btn-info w-100" id="btn-display-now">
+          <i class="bi bi-broadcast me-2"></i>Display Now
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Preview -->
+  <div class="col-12 col-lg-7">
+    <div class="card bg-dark border-secondary">
+      <div class="card-header"><i class="bi bi-display me-2 text-info"></i>Matrix Preview</div>
+      <div class="card-body d-flex justify-content-center">
+        <div class="matrix-container">
+          <canvas id="matrix-canvas"></canvas>
+        </div>
+      </div>
+      <div class="card-footer text-secondary small text-center" id="live-time">—</div>
+    </div>
+  </div>
+
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/matrix-preview.js') }}"></script>
+<script>
+(function() {
+  const preview = MatrixPreview.createWithSocket('matrix-canvas', '/matrix');
+
+  // Update live time display
+  function updateLiveTime() {
+    const fmt = document.getElementById('time-format').value;
+    const now = new Date();
+    let h = String(now.getHours()).padStart(2,'0');
+    let m = String(now.getMinutes()).padStart(2,'0');
+    let s = String(now.getSeconds()).padStart(2,'0');
+    let display = fmt.includes('%S') ? `${h}:${m}:${s}` : `${h}:${m}`;
+    if (fmt.includes('%p')) {
+      const ampm = now.getHours() >= 12 ? 'PM' : 'AM';
+      h = String(now.getHours() % 12 || 12).padStart(2,'0');
+      display = `${h}:${m} ${ampm}`;
+    }
+    document.getElementById('live-time').textContent = display;
+  }
+  setInterval(updateLiveTime, 500);
+  updateLiveTime();
+
+  function hexToRgb(hex) {
+    const r = parseInt(hex.slice(1,3), 16);
+    const g = parseInt(hex.slice(3,5), 16);
+    const b = parseInt(hex.slice(5,7), 16);
+    return [r, g, b];
+  }
+
+  function buildLayout() {
+    const noDate = document.getElementById('date-format').selectedOptions[0]?.dataset?.noDate;
+    const widgets = [
+      {
+        id: 'clock1', type: 'clock',
+        x: parseInt(document.getElementById('clock-x').value) || 2,
+        y: parseInt(document.getElementById('clock-y').value) || 1,
+        width: 60, height: 8,
+        font: document.getElementById('clock-font').value,
+        font_size: 10,
+        color: hexToRgb(document.getElementById('time-color').value),
+        time_format: document.getElementById('time-format').value,
+        visible: true, z_index: 0,
+      },
+    ];
+    const dateFmt = document.getElementById('date-format').value;
+    if (dateFmt && !noDate) {
+      widgets.push({
+        id: 'date1', type: 'date',
+        x: parseInt(document.getElementById('date-x').value) || 2,
+        y: parseInt(document.getElementById('date-y').value) || 11,
+        width: 60, height: 8,
+        font: document.getElementById('date-font').value,
+        font_size: 10,
+        color: hexToRgb(document.getElementById('date-color').value),
+        date_format: dateFmt,
+        visible: true, z_index: 0,
+      });
+    }
+    return { name: 'clock', widgets };
+  }
+
+  document.getElementById('btn-display-now').addEventListener('click', async function() {
+    const layout = buildLayout();
+    await fetch('/api/matrix/deploy', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(layout),
+    });
+    this.innerHTML = '<i class="bi bi-check2 me-2"></i>Deployed!';
+    setTimeout(() => { this.innerHTML = '<i class="bi bi-broadcast me-2"></i>Display Now'; }, 2000);
+  });
+})();
+</script>
+{% endblock %}

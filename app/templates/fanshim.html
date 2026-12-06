@@ -1,0 +1,437 @@
+{% extends "base.html" %}
+{% block title %} — Fan Shim{% endblock %}
+
+{% block head %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+{% endblock %}
+
+{% block content %}
+<div class="row g-4">
+
+  <!-- ── Stat cards ─────────────────────────────────────────────────── -->
+  <div class="col-12">
+    <div class="row g-3">
+      <div class="col-6 col-md-4 col-xl-3">
+        <div class="stat-card">
+          <div class="stat-label"><i class="bi bi-thermometer-half me-1 text-danger"></i>CPU Temp</div>
+          <div class="stat-value text-danger" id="stat-temp">—°C</div>
+        </div>
+      </div>
+      <div class="col-6 col-md-4 col-xl-3">
+        <div class="stat-card">
+          <div class="stat-label"><i class="bi bi-fan me-1 text-success"></i>Fan State</div>
+          <div class="stat-value" id="stat-fan-state">
+            <span class="fan-indicator off" id="fan-dot"></span><span id="fan-text">—</span>
+          </div>
+        </div>
+      </div>
+      <div class="col-6 col-md-4 col-xl-3">
+        <div class="stat-card">
+          <div class="stat-label"><i class="bi bi-toggles me-1 text-info"></i>Fan Mode</div>
+          <div class="stat-value text-info" id="stat-fan-mode">—</div>
+        </div>
+      </div>
+      <div class="col-6 col-md-4 col-xl-3">
+        <div class="stat-card">
+          <div class="stat-label"><i class="bi bi-thermometer me-1 text-warning"></i>Thresholds (OFF/ON)</div>
+          <div class="stat-value text-warning" id="stat-thresholds">—°C / —°C</div>
+        </div>
+      </div>
+      <div class="col-6 col-md-4 col-xl-3">
+        <div class="stat-card">
+          <div class="stat-label"><i class="bi bi-clock me-1 text-info"></i>Runtime Today</div>
+          <div class="stat-value text-info" id="stat-today-runtime">—</div>
+        </div>
+      </div>
+      <div class="col-6 col-md-4 col-xl-3">
+        <div class="stat-card">
+          <div class="stat-label"><i class="bi bi-arrow-repeat me-1 text-warning"></i>Starts Today</div>
+          <div class="stat-value text-warning" id="stat-today-starts">—</div>
+        </div>
+      </div>
+      <div class="col-6 col-md-4 col-xl-3">
+        <div class="stat-card">
+          <div class="stat-label"><i class="bi bi-graph-up me-1 text-secondary"></i>Avg / Peak Temp</div>
+          <div class="stat-value text-secondary">
+            <span id="stat-avg-temp">—</span> / <span id="stat-peak-temp">—°C</span>
+          </div>
+        </div>
+      </div>
+      <div class="col-6 col-md-4 col-xl-3">
+        <div class="stat-card">
+          <div class="stat-label"><i class="bi bi-database me-1 text-secondary"></i>DB Records</div>
+          <div class="stat-value text-secondary" id="stat-history-size">—</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── Settings ───────────────────────────────────────────────────── -->
+  <div class="col-12 col-lg-5">
+    <div class="card bg-dark border-secondary mb-3">
+      <div class="card-header"><i class="bi bi-sliders me-2 text-info"></i>Settings</div>
+      <div class="card-body d-flex flex-column gap-3">
+
+        <div class="d-flex align-items-center justify-content-between">
+          <label class="form-label mb-0 text-secondary">Mode</label>
+          <div class="btn-group btn-group-sm" id="mode-toggle">
+            <button class="btn btn-outline-info active" id="btn-auto">Auto</button>
+            <button class="btn btn-outline-secondary" id="btn-manual">Manual</button>
+          </div>
+        </div>
+
+        <div>
+          <label class="form-label small text-secondary d-flex justify-content-between">
+            <span>Fan ON above</span>
+            <span class="text-white" id="ton-val">65°C</span>
+          </label>
+          <input type="range" class="form-range brightness-slider" id="temp-on-slider"
+                 min="40" max="85" step="1" value="65">
+        </div>
+
+        <div>
+          <label class="form-label small text-secondary d-flex justify-content-between">
+            <span>Fan OFF below</span>
+            <span class="text-white" id="toff-val">55°C</span>
+          </label>
+          <input type="range" class="form-range brightness-slider" id="temp-off-slider"
+                 min="35" max="80" step="1" value="55">
+        </div>
+
+        <button class="btn btn-info" id="btn-save-settings">
+          <i class="bi bi-floppy me-2"></i>Save Settings
+        </button>
+
+        <div id="manual-controls" class="d-none d-flex gap-2">
+          <button class="btn btn-success flex-grow-1" id="btn-fan-on">
+            <i class="bi bi-fan me-2"></i>Fan ON
+          </button>
+          <button class="btn btn-secondary flex-grow-1" id="btn-fan-off">
+            <i class="bi bi-stop-circle me-2"></i>Fan OFF
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── Charts ─────────────────────────────────────────────────────── -->
+  <div class="col-12 col-lg-7">
+    <div class="card bg-dark border-secondary mb-3">
+      <div class="card-header d-flex align-items-center justify-content-between flex-wrap gap-2">
+        <span><i class="bi bi-graph-up me-2 text-info"></i>Temperature History</span>
+        <div class="btn-group btn-group-sm" id="chart-range">
+          <button class="btn btn-outline-secondary active" data-minutes="5">5m</button>
+          <button class="btn btn-outline-secondary" data-minutes="15">15m</button>
+          <button class="btn btn-outline-secondary" data-minutes="60">1h</button>
+          <button class="btn btn-outline-secondary" data-minutes="360">6h</button>
+          <button class="btn btn-outline-secondary" data-minutes="1440">24h</button>
+          <button class="btn btn-outline-secondary" data-minutes="10080">7d</button>
+        </div>
+      </div>
+      <div class="card-body">
+        <div class="chart-container">
+          <canvas id="temp-chart"></canvas>
+        </div>
+      </div>
+    </div>
+    <div class="card bg-dark border-secondary">
+      <div class="card-header"><i class="bi bi-fan me-2 text-success"></i>Fan History</div>
+      <div class="card-body">
+        <div class="chart-container">
+          <canvas id="fan-chart"></canvas>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+(function () {
+  'use strict';
+
+  // ═══════════════════════════════════════════════════════════════════
+  // State
+  // ═══════════════════════════════════════════════════════════════════
+  let isDraggingSlider  = false;   // true while thumb is held down
+  let hasUnsavedChanges = false;   // true while user has moved a slider but not yet saved
+  let modePending       = false;   // true while a mode-toggle POST is in-flight
+  let autoMode          = true;    // local source-of-truth for the toggle
+  let selectedMinutes   = 5;       // current chart time range
+  let historyReloadTimer = null;   // interval handle for long-range auto-reload
+
+  // ═══════════════════════════════════════════════════════════════════
+  // Chart setup
+  // ═══════════════════════════════════════════════════════════════════
+  const AXIS_STYLE = { ticks: { color: '#888' }, grid: { color: '#222' } };
+  const CHART_BASE = {
+    responsive: true, maintainAspectRatio: false, animation: false,
+    plugins: { legend: { display: false } },
+    scales: { x: { ...AXIS_STYLE, ticks: { ...AXIS_STYLE.ticks, maxTicksLimit: 8 } }, y: AXIS_STYLE },
+  };
+
+  const tempChart = new Chart(document.getElementById('temp-chart').getContext('2d'), {
+    type: 'line',
+    data: { labels: [], datasets: [{ data: [],
+      borderColor: '#ff6464', backgroundColor: 'rgba(255,100,100,0.08)',
+      fill: true, tension: 0.3, pointRadius: 2 }] },
+    options: { ...CHART_BASE, scales: { ...CHART_BASE.scales,
+      y: { ...AXIS_STYLE, suggestedMin: 30, suggestedMax: 85 } } },
+  });
+
+  const fanChart = new Chart(document.getElementById('fan-chart').getContext('2d'), {
+    type: 'bar',
+    data: { labels: [], datasets: [{ data: [],
+      backgroundColor: 'rgba(0,255,136,0.6)', borderColor: '#00ff88', borderWidth: 1 }] },
+    options: { ...CHART_BASE, scales: { ...CHART_BASE.scales,
+      y: { ...AXIS_STYLE, min: 0, max: 1,
+           ticks: { ...AXIS_STYLE.ticks, callback: v => v ? 'ON' : 'OFF' } } } },
+  });
+
+  // ═══════════════════════════════════════════════════════════════════
+  // History loading
+  // ═══════════════════════════════════════════════════════════════════
+  async function loadHistory() {
+    try {
+      const r = await fetch('/api/fan/history?minutes=' + selectedMinutes);
+      const d = await r.json();
+      const rows = d.history || [];
+
+      tempChart.data.labels = [];
+      tempChart.data.datasets[0].data = [];
+      fanChart.data.labels  = [];
+      fanChart.data.datasets[0].data = [];
+
+      rows.forEach(row => {
+        const lbl = fmtTs(row.timestamp);
+        tempChart.data.labels.push(lbl);
+        tempChart.data.datasets[0].data.push(parseFloat(row.temperature.toFixed(1)));
+        fanChart.data.labels.push(lbl);
+        fanChart.data.datasets[0].data.push(row.fan_on);
+      });
+
+      tempChart.update('none');
+      fanChart.update('none');
+    } catch (e) {
+      console.error('loadHistory error:', e);
+    }
+  }
+
+  function fmtTs(ts) {
+    // SQLite timestamps: 'YYYY-MM-DD HH:MM:SS'
+    if (selectedMinutes <= 60)   return ts.substring(11, 19); // HH:MM:SS
+    if (selectedMinutes <= 1440) return ts.substring(11, 16); // HH:MM
+    return ts.substring(5, 16);                               // MM-DD HH:MM
+  }
+
+  // ═══════════════════════════════════════════════════════════════════
+  // Live append (short ranges only; reuses existing chart data)
+  // ═══════════════════════════════════════════════════════════════════
+  // Max live points per range: 5 m @ 1 pt/s = 300, 15 m = 900
+  const LIVE_MAX = { 5: 300, 15: 900 };
+
+  function liveAppend(tempVal, fanVal) {
+    const max = LIVE_MAX[selectedMinutes];
+    if (!max) return; // ranges > 15 m reload on interval instead
+
+    const now = new Date();
+    const lbl = pad2(now.getHours()) + ':' + pad2(now.getMinutes()) + ':' + pad2(now.getSeconds());
+
+    tempChart.data.labels.push(lbl);
+    tempChart.data.datasets[0].data.push(tempVal);
+    fanChart.data.labels.push(lbl);
+    fanChart.data.datasets[0].data.push(fanVal);
+
+    while (tempChart.data.labels.length > max) {
+      tempChart.data.labels.shift();
+      tempChart.data.datasets[0].data.shift();
+      fanChart.data.labels.shift();
+      fanChart.data.datasets[0].data.shift();
+    }
+    tempChart.update('none');
+    fanChart.update('none');
+  }
+
+  // ═══════════════════════════════════════════════════════════════════
+  // Time range selector
+  // ═══════════════════════════════════════════════════════════════════
+  document.querySelectorAll('#chart-range button').forEach(btn => {
+    btn.addEventListener('click', function () {
+      document.querySelectorAll('#chart-range button').forEach(b => b.classList.remove('active'));
+      this.classList.add('active');
+      selectedMinutes = parseInt(this.dataset.minutes, 10);
+      loadHistory();
+      // Auto-reload history every 60 s when viewing ranges that don't use live append
+      clearInterval(historyReloadTimer);
+      if (!LIVE_MAX[selectedMinutes]) {
+        historyReloadTimer = setInterval(loadHistory, 60_000);
+      }
+    });
+  });
+
+  // ═══════════════════════════════════════════════════════════════════
+  // Slider dirty-state tracking
+  // ═══════════════════════════════════════════════════════════════════
+  const sliderOn  = document.getElementById('temp-on-slider');
+  const sliderOff = document.getElementById('temp-off-slider');
+
+  [sliderOn, sliderOff].forEach(s => {
+    // Mark drag start
+    s.addEventListener('mousedown',  () => { isDraggingSlider = true; });
+    s.addEventListener('touchstart', () => { isDraggingSlider = true; }, { passive: true });
+    // Update label and mark dirty during drag
+    s.addEventListener('input', () => {
+      hasUnsavedChanges = true;
+      setText('ton-val',  sliderOn.value  + '°C');
+      setText('toff-val', sliderOff.value + '°C');
+    });
+  });
+
+  // Save on release — listen on document to catch out-of-bounds releases
+  document.addEventListener('mouseup', async () => {
+    if (isDraggingSlider) {
+      isDraggingSlider = false;
+      if (hasUnsavedChanges) await saveThresholds();
+    }
+  });
+  document.addEventListener('touchend', async () => {
+    if (isDraggingSlider) {
+      isDraggingSlider = false;
+      if (hasUnsavedChanges) await saveThresholds();
+    }
+  }, { passive: true });
+
+  async function saveThresholds() {
+    const on  = parseFloat(sliderOn.value);
+    const off = parseFloat(sliderOff.value);
+    try {
+      const r = await fetch('/api/fan/settings', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ temp_on: on, temp_off: off }),
+      });
+      if (r.ok) hasUnsavedChanges = false;
+    } catch (e) {
+      console.error('saveThresholds error:', e);
+    }
+  }
+
+  // ═══════════════════════════════════════════════════════════════════
+  // Mode toggle — optimistic update, revert only on HTTP error
+  // ═══════════════════════════════════════════════════════════════════
+  function applyModeUI() {
+    document.getElementById('btn-auto').classList.toggle('active', autoMode);
+    document.getElementById('btn-manual').classList.toggle('active', !autoMode);
+    document.getElementById('manual-controls').classList.toggle('d-none', autoMode);
+  }
+
+  async function setMode(newAuto) {
+    if (newAuto === autoMode && !modePending) return;
+    autoMode    = newAuto; // optimistic
+    modePending = true;
+    applyModeUI();
+    try {
+      const r = await fetch('/api/fan/settings', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ auto_mode: newAuto }),
+      });
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+    } catch (e) {
+      autoMode = !newAuto; // revert on failure
+      applyModeUI();
+      console.error('Mode save failed:', e);
+    } finally {
+      modePending = false;
+    }
+  }
+
+  document.getElementById('btn-auto').addEventListener('click',   () => setMode(true));
+  document.getElementById('btn-manual').addEventListener('click',  () => setMode(false));
+
+  // ═══════════════════════════════════════════════════════════════════
+  // Save Settings button (saves all three values explicitly)
+  // ═══════════════════════════════════════════════════════════════════
+  document.getElementById('btn-save-settings').addEventListener('click', async function () {
+    const on  = parseFloat(sliderOn.value);
+    const off = parseFloat(sliderOff.value);
+    try {
+      await fetch('/api/fan/settings', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ temp_on: on, temp_off: off, auto_mode: autoMode }),
+      });
+      hasUnsavedChanges = false;
+      this.innerHTML = '<i class="bi bi-check2 me-2"></i>Saved!';
+      setTimeout(() => { this.innerHTML = '<i class="bi bi-floppy me-2"></i>Save Settings'; }, 2000);
+    } catch (e) {
+      console.error('Save settings error:', e);
+    }
+  });
+
+  // ═══════════════════════════════════════════════════════════════════
+  // Manual fan controls
+  // ═══════════════════════════════════════════════════════════════════
+  document.getElementById('btn-fan-on').addEventListener('click',
+    () => fetch('/api/fan/on',  { method: 'POST' }));
+  document.getElementById('btn-fan-off').addEventListener('click',
+    () => fetch('/api/fan/off', { method: 'POST' }));
+
+  // ═══════════════════════════════════════════════════════════════════
+  // WebSocket stats updates
+  // ═══════════════════════════════════════════════════════════════════
+  document.addEventListener('mcc:stats', function (e) {
+    const f = e.detail && e.detail.fan;
+    if (!f) return;
+
+    // Read-only diagnostics — always update
+    setText('stat-temp',          f.current_temp + '°C');
+    setText('stat-fan-mode',      f.auto_mode ? 'Auto' : 'Manual');
+    setText('stat-thresholds',    f.temp_off + '°C / ' + f.temp_on + '°C');
+    setText('stat-today-runtime', fmtRuntime(f.today_runtime_s || 0));
+    setText('stat-today-starts',  f.today_starts ?? '—');
+    setText('stat-avg-temp',      f.avg_temp + '°C');
+    setText('stat-peak-temp',     f.peak_temp + '°C');
+    setText('stat-history-size',  f.history_size ?? '—');
+
+    const dot  = document.getElementById('fan-dot');
+    const fanT = document.getElementById('fan-text');
+    dot.className  = 'fan-indicator ' + (f.fan_on ? 'on' : 'off');
+    fanT.textContent = f.fan_on ? 'ON' : 'OFF';
+
+    // Sliders — only sync when user is not actively editing
+    if (!isDraggingSlider && !hasUnsavedChanges) {
+      sliderOn.value  = f.temp_on;
+      sliderOff.value = f.temp_off;
+      setText('ton-val',  f.temp_on  + '°C');
+      setText('toff-val', f.temp_off + '°C');
+    }
+
+    // Mode toggle — only sync when no pending save (prevents flicker after click)
+    if (!modePending && f.auto_mode !== autoMode) {
+      autoMode = f.auto_mode;
+      applyModeUI();
+    }
+
+    // Append a live point (short ranges only)
+    liveAppend(f.current_temp, f.fan_on ? 1 : 0);
+  });
+
+  // ═══════════════════════════════════════════════════════════════════
+  // Helpers
+  // ═══════════════════════════════════════════════════════════════════
+  function setText(id, v) { const el = document.getElementById(id); if (el) el.textContent = v; }
+  function pad2(n)         { return String(n).padStart(2, '0'); }
+  function fmtRuntime(s) {
+    const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), sec = Math.floor(s % 60);
+    return h > 0 ? h + 'h ' + m + 'm' : m > 0 ? m + 'm ' + sec + 's' : sec + 's';
+  }
+
+  // Initial history load
+  loadHistory();
+
+})();
+</script>
+{% endblock %}

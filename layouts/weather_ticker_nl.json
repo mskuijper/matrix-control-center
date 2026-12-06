@@ -1,0 +1,22 @@
+{
+  "name": "weather_ticker_nl",
+  "widgets": [
+    {
+      "type": "weather",
+      "x": 0,
+      "y": 0,
+      "width": 64,
+      "height": 32,
+      "color": [
+        0,
+        200,
+        255
+      ],
+      "z_index": 0,
+      "id": "wx1",
+      "mode": "ticker_nl",
+      "ticker_speed": 1.5,
+      "lang": "nl"
+    }
+  ]
+}

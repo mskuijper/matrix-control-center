@@ -1,0 +1,80 @@
+{% extends "base.html" %}
+{% block title %} — Designer{% endblock %}
+
+{% block content %}
+<div class="d-flex gap-3" style="min-height:calc(100vh - 112px)">
+
+  <!-- Left: widget list + controls -->
+  <div class="d-flex flex-column gap-3" style="width:340px;min-width:280px;overflow-y:auto">
+
+    <!-- Layout toolbar -->
+    <div class="card bg-dark border-secondary">
+      <div class="card-header d-flex align-items-center gap-2">
+        <i class="bi bi-layers me-1 text-info"></i>
+        <input type="text" class="form-control form-control-sm bg-dark text-white border-secondary"
+               id="layout-name" placeholder="Layout name" value="untitled" style="max-width:160px">
+        <div class="ms-auto d-flex gap-1">
+          <button class="btn btn-sm btn-outline-success" id="btn-save" title="Save layout"><i class="bi bi-floppy"></i></button>
+          <button class="btn btn-sm btn-outline-danger" id="btn-delete" title="Delete layout"><i class="bi bi-trash"></i></button>
+          <button class="btn btn-sm btn-outline-secondary" id="btn-duplicate" title="Duplicate layout"><i class="bi bi-copy"></i></button>
+        </div>
+      </div>
+      <div class="card-body d-flex gap-2">
+        <select class="form-select form-select-sm bg-dark text-white border-secondary" id="layout-select"></select>
+        <button class="btn btn-sm btn-outline-info" id="btn-load">Load</button>
+      </div>
+    </div>
+
+    <!-- Add widget -->
+    <div class="card bg-dark border-secondary">
+      <div class="card-header"><i class="bi bi-plus-circle me-1 text-success"></i>Add Widget</div>
+      <div class="card-body d-flex flex-wrap gap-1">
+        <button class="btn btn-sm btn-outline-secondary add-widget-btn" data-type="clock">Clock</button>
+        <button class="btn btn-sm btn-outline-secondary add-widget-btn" data-type="date">Date</button>
+        <button class="btn btn-sm btn-outline-secondary add-widget-btn" data-type="static_text">Static Text</button>
+        <button class="btn btn-sm btn-outline-secondary add-widget-btn" data-type="scroll_text">Scroll Text</button>
+        <button class="btn btn-sm btn-outline-secondary add-widget-btn" data-type="cpu_temp">CPU Temp</button>
+        <button class="btn btn-sm btn-outline-secondary add-widget-btn" data-type="fan_status">Fan Status</button>
+        <button class="btn btn-sm btn-outline-secondary add-widget-btn" data-type="free_mem">Free Mem</button>
+        <button class="btn btn-sm btn-outline-secondary add-widget-btn" data-type="image">Image</button>
+        <button class="btn btn-sm btn-outline-info add-widget-btn" data-type="weather">
+          <i class="bi bi-cloud-sun me-1"></i>Weather
+        </button>
+      </div>
+    </div>
+
+    <!-- Widget list -->
+    <div id="widget-list" class="d-flex flex-column gap-2"></div>
+
+  </div>
+
+  <!-- Right: preview -->
+  <div class="flex-grow-1 d-flex flex-column gap-3">
+    <div class="card bg-dark border-secondary">
+      <div class="card-header d-flex align-items-center justify-content-between">
+        <span><i class="bi bi-display me-2 text-info"></i>Live Preview</span>
+        <div class="d-flex gap-2">
+          <button class="btn btn-sm btn-primary" id="btn-deploy">
+            <i class="bi bi-broadcast me-1"></i>Deploy To Matrix
+          </button>
+          <button class="btn btn-sm btn-outline-secondary" id="btn-screenshot" title="Screenshot">
+            <i class="bi bi-camera"></i>
+          </button>
+        </div>
+      </div>
+      <div class="card-body d-flex flex-column align-items-center gap-3">
+        <div class="matrix-container">
+          <canvas id="matrix-canvas"></canvas>
+        </div>
+        <div class="text-secondary small">Preview updates automatically as you edit widgets.</div>
+      </div>
+    </div>
+  </div>
+
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/matrix-preview.js') }}"></script>
+<script src="{{ url_for('static', filename='js/designer.js') }}"></script>
+{% endblock %}

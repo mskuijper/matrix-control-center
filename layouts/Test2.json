@@ -1,0 +1,61 @@
+{
+  "name": "Test2",
+  "widgets": [
+    {
+      "id": "w1",
+      "type": "clock",
+      "x": 0,
+      "y": 0,
+      "width": 40,
+      "height": 8,
+      "font": "5x8",
+      "font_size": 10,
+      "color": [
+        0,
+        220,
+        255
+      ],
+      "visible": false,
+      "z_index": 0,
+      "refresh_interval": 1,
+      "time_format": "%H:%M:%S"
+    },
+    {
+      "id": "w2",
+      "type": "date",
+      "x": 0,
+      "y": 0,
+      "width": 60,
+      "height": 8,
+      "font": "5x8",
+      "font_size": 10,
+      "color": [
+        180,
+        180,
+        180
+      ],
+      "visible": false,
+      "z_index": 0,
+      "refresh_interval": 1,
+      "date_format": "%d-%m-%Y"
+    },
+    {
+      "id": "w3",
+      "type": "fan_status",
+      "x": 0,
+      "y": 0,
+      "width": 30,
+      "height": 8,
+      "font": "5x8",
+      "font_size": 10,
+      "color": [
+        100,
+        255,
+        100
+      ],
+      "visible": false,
+      "z_index": 0,
+      "refresh_interval": 1
+    }
+  ]
+}

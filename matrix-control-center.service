@@ -1,0 +1,24 @@
+[Unit]
+Description=Matrix Control Center — HUB75 LED Matrix Web Controller
+Documentation=https://github.com/mkuijper/matrix-control-center
+After=network.target
+Wants=network.target
+
+[Service]
+Type=simple
+User=root
+Group=root
+WorkingDirectory=/home/mkuijper/matrix-control-center
+ExecStart=/home/mkuijper/matrix-control-center/venv/bin/python run.py
+Restart=on-failure
+RestartSec=5
+TimeoutStopSec=10
+
+Environment=PYTHONUNBUFFERED=1
+
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=matrix-control-center
+
+[Install]
+WantedBy=multi-user.target

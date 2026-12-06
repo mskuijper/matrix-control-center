@@ -1,0 +1,226 @@
+{% extends "base.html" %}
+{% block title %} — Dashboard{% endblock %}
+
+{% block content %}
+<div class="d-flex gap-4 flex-column">
+
+  <!-- Stat row -->
+  <div class="row g-3">
+    <div class="col-6 col-md-4 col-xl-2">
+      <div class="stat-card">
+        <div class="stat-label"><i class="bi bi-thermometer-half me-1 text-danger"></i>CPU Temp</div>
+        <div class="stat-value text-danger" id="stat-cpu-temp">—°C</div>
+      </div>
+    </div>
+    <div class="col-6 col-md-4 col-xl-2">
+      <div class="stat-card">
+        <div class="stat-label"><i class="bi bi-cpu me-1 text-warning"></i>CPU Load</div>
+        <div class="stat-value text-warning" id="stat-cpu-load">—%</div>
+      </div>
+    </div>
+    <div class="col-6 col-md-4 col-xl-2">
+      <div class="stat-card">
+        <div class="stat-label"><i class="bi bi-memory me-1 text-info"></i>RAM</div>
+        <div class="stat-value text-info" id="stat-ram">—%</div>
+      </div>
+    </div>
+    <div class="col-6 col-md-4 col-xl-2">
+      <div class="stat-card">
+        <div class="stat-label"><i class="bi bi-clock-history me-1 text-secondary"></i>Uptime</div>
+        <div class="stat-value text-secondary" id="stat-uptime" style="font-size:1rem;line-height:2">—</div>
+      </div>
+    </div>
+    <div class="col-6 col-md-4 col-xl-2">
+      <div class="stat-card">
+        <div class="stat-label"><i class="bi bi-fan me-1 text-success"></i>Fan</div>
+        <div class="stat-value" id="stat-fan">
+          <span class="fan-indicator off" id="fan-dot"></span>
+          <span id="fan-text">—</span>
+        </div>
+      </div>
+    </div>
+    <div class="col-6 col-md-4 col-xl-2">
+      <div class="stat-card">
+        <div class="stat-label"><i class="bi bi-brightness-high me-1 text-light"></i>Brightness</div>
+        <div class="stat-value text-light" id="stat-brightness">—%</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Matrix section -->
+  <div class="row g-4">
+
+    <!-- Preview -->
+    <div class="col-12 col-xl-7">
+      <div class="card bg-dark border-secondary h-100">
+        <div class="card-header d-flex align-items-center justify-content-between">
+          <span><i class="bi bi-display me-2 text-info"></i>Matrix Preview — 64×32</span>
+          <div class="preview-toolbar m-0">
+            <select class="form-select form-select-sm bg-dark text-white border-secondary" id="view-mode-select" style="width:130px">
+              <option value="pixel">Pixel View</option>
+              <option value="hardware">Hardware View</option>
+              <option value="fullscreen">Fullscreen</option>
+            </select>
+            <button class="btn btn-sm btn-outline-secondary" id="btn-grid" title="Toggle grid">
+              <i class="bi bi-grid"></i>
+            </button>
+            <button class="btn btn-sm btn-outline-secondary" id="btn-coords" title="Show coordinates">
+              <i class="bi bi-123"></i>
+            </button>
+            <button class="btn btn-sm btn-outline-secondary" id="btn-screenshot" title="Screenshot">
+              <i class="bi bi-camera"></i>
+            </button>
+          </div>
+        </div>
+        <div class="card-body d-flex justify-content-center align-items-center">
+          <div class="matrix-container">
+            <canvas id="matrix-canvas"></canvas>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Matrix controls -->
+    <div class="col-12 col-xl-5">
+      <div class="card bg-dark border-secondary mb-3">
+        <div class="card-header"><i class="bi bi-sliders me-2 text-info"></i>Matrix Controls</div>
+        <div class="card-body">
+          <label class="form-label small text-secondary">Brightness</label>
+          <div class="d-flex align-items-center gap-2 mb-3">
+            <input type="range" class="form-range brightness-slider flex-grow-1"
+                   id="brightness-slider" min="0" max="100" value="80">
+            <span class="text-white" id="brightness-val" style="width:38px;text-align:right">80%</span>
+          </div>
+
+          <label class="form-label small text-secondary">Active Layout</label>
+          <div class="d-flex gap-2 mb-3">
+            <select class="form-select bg-dark text-white border-secondary" id="layout-select"></select>
+            <button class="btn btn-info btn-sm" id="btn-load-layout">Load</button>
+          </div>
+
+          <div class="text-secondary small mb-1">Current: <span class="text-white" id="current-layout-name">—</span></div>
+          <div class="text-secondary small">Widgets: <span class="text-white" id="widget-count">—</span></div>
+        </div>
+      </div>
+
+      <!-- System summary -->
+      <div class="card bg-dark border-secondary">
+        <div class="card-header"><i class="bi bi-info-circle me-2 text-info"></i>System</div>
+        <div class="card-body small">
+          <table class="table table-dark table-sm mb-0">
+            <tbody>
+              <tr><td class="text-secondary">RAM Used</td><td id="stat-ram-detail">—</td></tr>
+              <tr><td class="text-secondary">Fan Mode</td><td id="stat-fan-mode">—</td></tr>
+              <tr><td class="text-secondary">Fan Temp ON</td><td id="stat-fan-ton">—</td></tr>
+              <tr><td class="text-secondary">Fan Temp OFF</td><td id="stat-fan-toff">—</td></tr>
+              <tr><td class="text-secondary">Matrix FPS</td><td id="stat-fps">—</td></tr>
+              <tr><td class="text-secondary">Sim Mode</td><td id="stat-sim">—</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+  </div><!-- /.row -->
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/matrix-preview.js') }}"></script>
+<script>
+(function() {
+  // Matrix preview
+  const preview = MatrixPreview.createWithSocket('matrix-canvas', '/matrix');
+
+  // View mode
+  document.getElementById('view-mode-select').addEventListener('change', function() {
+    const modes = { pixel: 10, hardware: 13, fullscreen: 20 };
+    preview.setLedSize(modes[this.value] || 10);
+  });
+
+  // Grid toggle
+  let gridOn = false;
+  document.getElementById('btn-grid').addEventListener('click', function() {
+    gridOn = !gridOn;
+    preview.setShowGrid(gridOn);
+    this.classList.toggle('active', gridOn);
+  });
+
+  // Coords toggle
+  let coordsOn = false;
+  document.getElementById('btn-coords').addEventListener('click', function() {
+    coordsOn = !coordsOn;
+    preview.setShowCoords(coordsOn);
+    this.classList.toggle('active', coordsOn);
+  });
+
+  // Screenshot
+  document.getElementById('btn-screenshot').addEventListener('click', () => preview.screenshot());
+
+  // Brightness slider
+  const slider = document.getElementById('brightness-slider');
+  const bVal   = document.getElementById('brightness-val');
+  slider.addEventListener('input', function() { bVal.textContent = this.value + '%'; });
+  slider.addEventListener('change', function() {
+    fetch('/api/matrix/brightness', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ brightness: parseInt(this.value) }),
+    });
+  });
+
+  // Load layouts into select
+  async function loadLayouts() {
+    const r = await fetch('/api/layouts');
+    const d = await r.json();
+    const sel = document.getElementById('layout-select');
+    sel.innerHTML = d.layouts.map(n => `<option value="${n}">${n}</option>`).join('');
+  }
+  loadLayouts();
+
+  document.getElementById('btn-load-layout').addEventListener('click', async function() {
+    const name = document.getElementById('layout-select').value;
+    if (!name) return;
+    await fetch(`/api/layouts/${name}/load`, { method: 'POST' });
+  });
+
+  // Stats updates
+  document.addEventListener('mcc:stats', function(e) {
+    const { system: s, fan: f, matrix: m } = e.detail;
+
+    setText('stat-cpu-temp', s.cpu_temp + '°C');
+    setText('stat-cpu-load', s.cpu_load + '%');
+    setText('stat-ram', s.ram_percent + '%');
+    setText('stat-uptime', s.uptime_str);
+    setText('stat-brightness', (m.brightness || '—') + '%');
+    setText('stat-ram-detail', `${s.ram_used_mb} / ${s.ram_total_mb} MB`);
+    setText('stat-fan-mode', f.auto_mode ? 'Auto' : 'Manual');
+    setText('stat-fan-ton', f.temp_on + '°C');
+    setText('stat-fan-toff', f.temp_off + '°C');
+    setText('stat-fps', m.fps + ' fps');
+    setText('stat-sim', m.simulation_mode ? 'Yes' : 'No (Hardware)');
+    setText('current-layout-name', m.current_layout || '—');
+    setText('widget-count', m.widget_count ?? '—');
+    setText('header-layout', 'layout: ' + (m.current_layout || '—'));
+
+    const dot  = document.getElementById('fan-dot');
+    const fanT = document.getElementById('fan-text');
+    if (f.fan_on) {
+      dot.className = 'fan-indicator on';
+      fanT.textContent = 'ON ' + f.current_temp + '°C';
+    } else {
+      dot.className = 'fan-indicator off';
+      fanT.textContent = 'OFF';
+    }
+
+    slider.value = m.brightness || 80;
+    bVal.textContent = (m.brightness || 80) + '%';
+  });
+
+  function setText(id, val) {
+    const el = document.getElementById(id);
+    if (el) el.textContent = val;
+  }
+})();
+</script>
+{% endblock %}

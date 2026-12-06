@@ -1,0 +1,62 @@
+{
+  "name": "dashboard",
+  "widgets": [
+    {
+      "id": "clock1",
+      "type": "clock",
+      "x": 2,
+      "y": 0,
+      "width": 40,
+      "height": 8,
+      "font": "5x8",
+      "font_size": 10,
+      "color": [0, 220, 255],
+      "time_format": "%H:%M",
+      "visible": true,
+      "z_index": 0,
+      "refresh_interval": 0.5
+    },
+    {
+      "id": "temp1",
+      "type": "cpu_temp",
+      "x": 2,
+      "y": 10,
+      "width": 30,
+      "height": 8,
+      "font": "5x8",
+      "font_size": 10,
+      "color": [255, 100, 50],
+      "visible": true,
+      "z_index": 0,
+      "refresh_interval": 2.0
+    },
+    {
+      "id": "fan1",
+      "type": "fan_status",
+      "x": 36,
+      "y": 10,
+      "width": 28,
+      "height": 8,
+      "font": "5x8",
+      "font_size": 10,
+      "color": [100, 255, 100],
+      "visible": true,
+      "z_index": 0,
+      "refresh_interval": 2.0
+    },
+    {
+      "id": "mem1",
+      "type": "free_mem",
+      "x": 2,
+      "y": 22,
+      "width": 30,
+      "height": 8,
+      "font": "5x8",
+      "font_size": 10,
+      "color": [255, 255, 0],
+      "visible": true,
+      "z_index": 0,
+      "refresh_interval": 5.0
+    }
+  ]
+}

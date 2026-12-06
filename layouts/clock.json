@@ -1,0 +1,35 @@
+{
+  "name": "clock",
+  "widgets": [
+    {
+      "id": "clock1",
+      "type": "clock",
+      "x": 2,
+      "y": 1,
+      "width": 40,
+      "height": 8,
+      "font": "5x8",
+      "font_size": 10,
+      "color": [0, 220, 255],
+      "time_format": "%H:%M",
+      "visible": true,
+      "z_index": 0,
+      "refresh_interval": 0.5
+    },
+    {
+      "id": "date1",
+      "type": "date",
+      "x": 2,
+      "y": 11,
+      "width": 60,
+      "height": 8,
+      "font": "5x8",
+      "font_size": 10,
+      "color": [180, 180, 180],
+      "date_format": "%d-%m-%Y",
+      "visible": true,
+      "z_index": 0,
+      "refresh_interval": 60.0
+    }
+  ]
+}

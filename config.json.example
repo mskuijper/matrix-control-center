@@ -1,0 +1,44 @@
+{
+  "app": {
+    "host": "0.0.0.0",
+    "port": 5000,
+    "debug": false,
+    "secret_key": "change-this-to-a-random-secret"
+  },
+  "matrix": {
+    "rows": 32,
+    "cols": 64,
+    "chain_length": 1,
+    "parallel": 1,
+    "hardware_mapping": "adafruit-hat",
+    "brightness": 80,
+    "gpio_slowdown": 4,
+    "simulation_mode": false
+  },
+  "fan": {
+    "enabled": true,
+    "gpio_pin": 18,
+    "temp_on": 65.0,
+    "temp_off": 55.0,
+    "auto_mode": true,
+    "simulation_mode": false
+  },
+  "display": {
+    "fps": 20,
+    "default_layout": "clock"
+  },
+  "database": {
+    "path": "database/matrix.db"
+  },
+  "logs": {
+    "dir": "logs",
+    "max_bytes": 1048576,
+    "backup_count": 5
+  },
+  "weather": {
+    "city": "Castricum",
+    "latitude": 52.55,
+    "longitude": 4.67,
+    "refresh_minutes": 15
+  }
+}

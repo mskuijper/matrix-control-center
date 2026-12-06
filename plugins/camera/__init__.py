@@ -1,0 +1,1 @@
+"""Camera module plugin (future)."""

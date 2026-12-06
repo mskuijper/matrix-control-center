@@ -1,0 +1,143 @@
+{% extends "base.html" %}
+{% block title %} — Live Logs{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-column gap-3">
+
+  <div class="d-flex align-items-center justify-content-between">
+    <h5 class="text-white mb-0"><i class="bi bi-terminal me-2 text-info"></i>Live Logs</h5>
+    <div class="d-flex gap-2">
+      <div class="form-check form-switch mb-0 d-flex align-items-center gap-2">
+        <input class="form-check-input" type="checkbox" id="auto-scroll" checked>
+        <label class="form-check-label text-secondary small" for="auto-scroll">Auto-scroll</label>
+      </div>
+    </div>
+  </div>
+
+  <!-- Tab nav -->
+  <ul class="nav nav-tabs border-secondary" id="log-tabs">
+    <li class="nav-item">
+      <button class="nav-link active text-white" data-log="matrix" data-bs-toggle="tab" data-bs-target="#tab-matrix">
+        <i class="bi bi-display me-1"></i>Matrix
+      </button>
+    </li>
+    <li class="nav-item">
+      <button class="nav-link text-white" data-log="fanshim" data-bs-toggle="tab" data-bs-target="#tab-fan">
+        <i class="bi bi-fan me-1"></i>Fan Shim
+      </button>
+    </li>
+    <li class="nav-item">
+      <button class="nav-link text-white" data-log="system" data-bs-toggle="tab" data-bs-target="#tab-system">
+        <i class="bi bi-cpu me-1"></i>System
+      </button>
+    </li>
+  </ul>
+
+  <div class="tab-content">
+    <div class="tab-pane fade show active" id="tab-matrix">
+      <div class="d-flex justify-content-end mb-1">
+        <button class="btn btn-sm btn-outline-secondary" onclick="clearLog('matrix-log')">
+          <i class="bi bi-x-circle me-1"></i>Clear
+        </button>
+      </div>
+      <div class="log-viewer" id="matrix-log"></div>
+    </div>
+    <div class="tab-pane fade" id="tab-fan">
+      <div class="d-flex justify-content-end mb-1">
+        <button class="btn btn-sm btn-outline-secondary" onclick="clearLog('fan-log')">
+          <i class="bi bi-x-circle me-1"></i>Clear
+        </button>
+      </div>
+      <div class="log-viewer" id="fan-log"></div>
+    </div>
+    <div class="tab-pane fade" id="tab-system">
+      <div class="d-flex justify-content-end mb-1">
+        <button class="btn btn-sm btn-outline-secondary" onclick="clearLog('system-log')">
+          <i class="bi bi-x-circle me-1"></i>Clear
+        </button>
+      </div>
+      <div class="log-viewer" id="system-log"></div>
+    </div>
+  </div>
+
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+(function() {
+  const MAX_LINES = 200;
+  const autoScroll = document.getElementById('auto-scroll');
+
+  function clearLog(id) {
+    const el = document.getElementById(id);
+    if (el) el.innerHTML = '';
+  }
+  window.clearLog = clearLog;
+
+  function appendLines(elementId, lines) {
+    const el = document.getElementById(elementId);
+    if (!el) return;
+    const shouldScroll = autoScroll.checked;
+    lines.forEach(line => {
+      const div = document.createElement('div');
+      div.textContent = line;
+      // Color-code log levels
+      if (line.includes(' ERROR ') || line.includes(' CRITICAL ')) div.style.color = '#ff6b6b';
+      else if (line.includes(' WARNING ')) div.style.color = '#ffd93d';
+      else if (line.includes(' INFO ')) div.style.color = '#d4d4d4';
+      else div.style.color = '#888';
+      el.appendChild(div);
+    });
+    // Trim to max lines
+    while (el.children.length > MAX_LINES) {
+      el.removeChild(el.firstChild);
+    }
+    if (shouldScroll) el.scrollTop = el.scrollHeight;
+  }
+
+  // Track last known line count per log
+  const lastCounts = { matrix: 0, fanshim: 0, system: 0 };
+  const logMap = { matrix: 'matrix-log', fanshim: 'fan-log', system: 'system-log' };
+
+  async function pollLog(name) {
+    try {
+      const r = await fetch(`/api/logs/${name}`);
+      const d = await r.json();
+      const lines = d.lines || [];
+      const prev = lastCounts[name];
+      if (lines.length > prev) {
+        appendLines(logMap[name], lines.slice(prev));
+        lastCounts[name] = lines.length;
+      }
+    } catch (_) {}
+  }
+
+  // Initial load all logs
+  async function initialLoad() {
+    for (const name of ['matrix', 'fanshim']) {
+      try {
+        const r = await fetch(`/api/logs/${name}`);
+        const d = await r.json();
+        const lines = d.lines || [];
+        appendLines(logMap[name], lines);
+        lastCounts[name] = lines.length;
+      } catch (_) {}
+    }
+  }
+  initialLoad();
+
+  // Poll for new lines every 2s
+  setInterval(() => pollLog('matrix'), 2000);
+  setInterval(() => pollLog('fanshim'), 2000);
+
+  // System log: build from stats updates
+  document.addEventListener('mcc:stats', function(e) {
+    const { system: s } = e.detail;
+    if (!s) return;
+    const ts = new Date().toISOString().replace('T', ' ').substring(0, 19);
+    appendLines('system-log', [`${ts} INFO  CPU: ${s.cpu_load}%  Temp: ${s.cpu_temp}°C  RAM: ${s.ram_percent}%  Up: ${s.uptime_str}`]);
+  });
+})();
+</script>
+{% endblock %}

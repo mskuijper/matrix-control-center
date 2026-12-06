@@ -1,0 +1,1 @@
+"""GrovePi HAT plugin (future)."""

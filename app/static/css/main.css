@@ -1,0 +1,199 @@
+/* Matrix Control Center — custom styles */
+
+:root {
+  --mcc-cyan: #00dcff;
+  --mcc-bg: #121212;
+  --led-off: #0a0a0a;
+}
+
+body {
+  font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+  background: var(--mcc-bg);
+}
+
+/* ----------------------------------------------------------------
+   Sidebar
+   ---------------------------------------------------------------- */
+.sidebar {
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  overflow-y: auto;
+  flex-shrink: 0;
+}
+
+.sidebar .nav-link {
+  border-radius: 6px;
+  padding: 0.45rem 0.75rem;
+  transition: background 0.15s;
+}
+
+.sidebar .nav-link.active {
+  background: rgba(0, 220, 255, 0.14);
+  color: var(--mcc-cyan) !important;
+  border-left: 3px solid var(--mcc-cyan);
+  padding-left: calc(0.75rem - 3px);
+}
+
+.sidebar .nav-link:not(.active):hover {
+  background: rgba(255, 255, 255, 0.07);
+}
+
+/* ----------------------------------------------------------------
+   Matrix preview canvas
+   ---------------------------------------------------------------- */
+.matrix-container {
+  display: inline-block;
+  background: #000;
+  border: 1px solid #2a2a2a;
+  border-radius: 8px;
+  padding: 8px;
+  box-shadow: 0 0 32px rgba(0, 220, 255, 0.07);
+}
+
+.matrix-container canvas {
+  display: block;
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+}
+
+/* ----------------------------------------------------------------
+   Stat cards
+   ---------------------------------------------------------------- */
+.stat-card {
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  border-radius: 10px;
+  padding: 1rem 1.1rem;
+  background: rgba(255, 255, 255, 0.03);
+  transition: background 0.2s;
+  height: 100%;
+}
+
+.stat-card:hover {
+  background: rgba(255, 255, 255, 0.06);
+}
+
+.stat-card .stat-value {
+  font-size: 1.75rem;
+  font-weight: 700;
+  line-height: 1.15;
+  margin-top: 0.3rem;
+}
+
+.stat-card .stat-label {
+  font-size: 0.72rem;
+  color: #888;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+
+/* ----------------------------------------------------------------
+   Widget cards (designer)
+   ---------------------------------------------------------------- */
+.widget-card {
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 7px;
+  background: rgba(255, 255, 255, 0.025);
+  overflow: hidden;
+}
+
+.widget-card-header {
+  display: flex;
+  align-items: center;
+  padding: 0.4rem 0.75rem;
+  background: rgba(255, 255, 255, 0.04);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+}
+
+.widget-card-body {
+  padding: 0.65rem 0.75rem;
+}
+
+/* ----------------------------------------------------------------
+   Terminal log viewer
+   ---------------------------------------------------------------- */
+.log-viewer {
+  background: #080808;
+  color: #c8c8c8;
+  font-family: 'Cascadia Code', 'Fira Code', 'Consolas', monospace;
+  font-size: 0.775rem;
+  line-height: 1.55;
+  height: 400px;
+  overflow-y: auto;
+  padding: 0.65rem 0.8rem;
+  border: 1px solid #252525;
+  border-radius: 5px;
+  white-space: pre-wrap;
+  word-break: break-all;
+}
+
+/* ----------------------------------------------------------------
+   Fan indicator
+   ---------------------------------------------------------------- */
+.fan-indicator {
+  display: inline-block;
+  width: 13px;
+  height: 13px;
+  border-radius: 50%;
+  margin-right: 5px;
+  vertical-align: middle;
+}
+
+.fan-indicator.on {
+  background: #00e676;
+  box-shadow: 0 0 7px #00e676;
+}
+
+.fan-indicator.off {
+  background: #333;
+}
+
+/* ----------------------------------------------------------------
+   Preview toolbar
+   ---------------------------------------------------------------- */
+.preview-toolbar {
+  display: flex;
+  gap: 0.4rem;
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+/* ----------------------------------------------------------------
+   Range sliders
+   ---------------------------------------------------------------- */
+input[type="range"].brightness-slider,
+input[type="range"].form-range {
+  accent-color: var(--mcc-cyan);
+}
+
+/* ----------------------------------------------------------------
+   Charts
+   ---------------------------------------------------------------- */
+.chart-container {
+  position: relative;
+  height: 190px;
+}
+
+/* ----------------------------------------------------------------
+   Misc
+   ---------------------------------------------------------------- */
+.card {
+  border-radius: 10px;
+}
+
+.nav-tabs .nav-link {
+  color: #aaa;
+  border-color: transparent;
+}
+
+.nav-tabs .nav-link.active {
+  color: #fff;
+  background: rgba(255, 255, 255, 0.07);
+  border-color: #444 #444 transparent;
+}
+
+.table-dark th,
+.table-dark td {
+  font-size: 0.85rem;
+  padding: 0.3rem 0.5rem;
+}

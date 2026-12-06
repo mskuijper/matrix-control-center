@@ -1,0 +1,63 @@
+{
+  "name": "sensorpanel",
+  "widgets": [
+    {
+      "color": [
+        255,
+        80,
+        80
+      ],
+      "font": "5x8",
+      "font_size": 10,
+      "height": 8,
+      "id": "temp1",
+      "refresh_interval": 2,
+      "type": "cpu_temp",
+      "visible": true,
+      "width": 30,
+      "x": 2,
+      "y": 2,
+      "z_index": 0
+    },
+    {
+      "color": [
+        255,
+        200,
+        0
+      ],
+      "font": "5x8",
+      "font_size": 10,
+      "height": 8,
+      "id": "scroll1",
+      "loop_count": 0,
+      "refresh_interval": 0,
+      "speed": 1,
+      "text": "Matrix Control Center \u2014 Raspberry Pi 4B",
+      "type": "scroll_text",
+      "visible": true,
+      "width": 64,
+      "x": 0,
+      "y": 12,
+      "z_index": 1
+    },
+    {
+      "id": "w4",
+      "type": "date",
+      "x": 37,
+      "y": 2,
+      "width": 60,
+      "height": 8,
+      "font": "5x8",
+      "font_size": 10,
+      "color": [
+        29,
+        18,
+        181
+      ],
+      "visible": true,
+      "z_index": 0,
+      "refresh_interval": 1,
+      "date_format": "%d-%m-%Y"
+    }
+  ]
+}
