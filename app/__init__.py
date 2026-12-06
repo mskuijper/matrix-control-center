@@ -23,6 +23,9 @@ def create_app(config_path: str = "config.json") -> Flask:
     cfg = _load_config(config_path)
     app.config["MCC_CONFIG"] = cfg
     app.config["SECRET_KEY"] = cfg["app"].get("secret_key", "dev-secret")
+    # Always reload templates from disk so file edits take effect without
+    # restarting the process (Jinja2 checks mtime on every render).
+    app.config["TEMPLATES_AUTO_RELOAD"] = True
 
     _setup_logging(cfg)
 
