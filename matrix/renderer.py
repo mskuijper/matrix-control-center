@@ -5,6 +5,7 @@ Supports BDF fonts from rpi-rgb-led-matrix and PIL truetype/bitmap fonts.
 from __future__ import annotations
 
 import os
+import re
 from pathlib import Path
 from typing import Optional, Tuple
 
@@ -15,7 +16,37 @@ from matrix.framebuffer import Framebuffer
 Color = Tuple[int, int, int]
 
 FONTS_DIR = Path("/home/mkuijper/rpi-rgb-led-matrix/fonts")
+FALLBACK_FONT_DIR = Path("/usr/share/fonts/truetype/dejavu")
 PIL_FONTS: dict[str, ImageFont.FreeTypeFont | ImageFont.ImageFont] = {}
+
+
+def _load_truetype_fallback(name: str, size: int) -> ImageFont.FreeTypeFont | None:
+    """Use a real installed monospaced font when the matrix BDF names are not loadable by Pillow."""
+    requested_size = max(6, int(size or 10))
+    match = re.match(r"^(\d+)x(\d+)([bB])?$", name)
+    if match:
+        glyph_w = int(match.group(1))
+        glyph_h = int(match.group(2))
+        bold = bool(match.group(3))
+        # Use the matrix font's intended height so the browser/preview isn't stuck at the same 7px look.
+        fallback_size = max(6, min(32, glyph_h if glyph_h > 0 else requested_size))
+        font_file = "DejaVuSansMono-Bold.ttf" if bold else "DejaVuSansMono.ttf"
+        font_path = FALLBACK_FONT_DIR / font_file
+        if font_path.exists():
+            try:
+                return ImageFont.truetype(str(font_path), fallback_size)
+            except Exception:
+                pass
+
+    # Generic fallback for other names such as helvR12 or 10x20.
+    for font_file in ("DejaVuSansMono.ttf", "DejaVuSansMono-Bold.ttf"):
+        font_path = FALLBACK_FONT_DIR / font_file
+        if font_path.exists():
+            try:
+                return ImageFont.truetype(str(font_path), requested_size)
+            except Exception:
+                pass
+    return None
 
 
 def _load_font(name: str, size: int = 10) -> ImageFont.FreeTypeFont | ImageFont.ImageFont:
@@ -23,7 +54,9 @@ def _load_font(name: str, size: int = 10) -> ImageFont.FreeTypeFont | ImageFont.
     if cache_key in PIL_FONTS:
         return PIL_FONTS[cache_key]
 
-    # Try BDF font from rpi-rgb-led-matrix
+    # Try BDF font from rpi-rgb-led-matrix. Pillow does not natively load the
+    # rpi-rgb-led-matrix BDF assets directly, so if that fails we fall back to a
+    # real installed monospace font that still makes the selected font family/size visibly change.
     bdf_path = FONTS_DIR / f"{name}.bdf"
     if bdf_path.exists():
         try:
@@ -33,7 +66,7 @@ def _load_font(name: str, size: int = 10) -> ImageFont.FreeTypeFont | ImageFont.
         except Exception:
             pass
 
-    # Try truetype
+    # Try truetype in the matrix font directory.
     for ext in (".ttf", ".otf"):
         ttf = FONTS_DIR / f"{name}{ext}"
         if ttf.exists():
@@ -44,7 +77,13 @@ def _load_font(name: str, size: int = 10) -> ImageFont.FreeTypeFont | ImageFont.
             except Exception:
                 pass
 
-    # Fallback to PIL default
+    # Fallback to a real installed font to keep the selection meaningful on non-RPi systems.
+    fallback = _load_truetype_fallback(name, size)
+    if fallback is not None:
+        PIL_FONTS[cache_key] = fallback
+        return fallback
+
+    # Final fallback to PIL default.
     font = ImageFont.load_default()
     PIL_FONTS[cache_key] = font
     return font

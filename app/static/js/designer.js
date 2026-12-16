@@ -10,11 +10,20 @@
   let widgets = [];
   let nextId = 1;
 
-  const FONTS = ['5x8', '4x6', '6x10', '6x12', '7x13', '7x13B', '9x15', '9x15B'];
+  const FONTS = [
+    '4x6', '5x7', '5x8', '6x9', '6x10', '6x12', '6x13', '6x13B', '7x13', '7x13B', '7x14', '7x14B',
+    '8x13', '8x13B', '9x15', '9x15B', '9x18', '9x18B', '10x20', 'clR6x12', 'helvR12', 'texgyre-27', 'tom-thumb'
+  ];
+  const FONT_SIZES = {
+    '4x6': 6, '5x7': 7, '5x8': 8, '6x9': 9, '6x10': 10, '6x12': 12, '6x13': 13, '6x13B': 13,
+    '7x13': 13, '7x13B': 13, '7x14': 14, '7x14B': 14, '8x13': 13, '8x13B': 13, '9x15': 15, '9x15B': 15,
+    '9x18': 18, '9x18B': 18, '10x20': 20, 'clR6x12': 12, 'helvR12': 12, 'texgyre-27': 27, 'tom-thumb': 8,
+  };
 
   const WIDGET_DEFAULTS = {
     clock:       { width: 40, height: 8,  color: [0, 220, 255], time_format: '%H:%M' },
     date:        { width: 60, height: 8,  color: [180, 180, 180], date_format: '%d-%m-%Y' },
+    weekday:     { width: 80, height: 8,  color: [180, 180, 180], weekday_format: '%A' },
     static_text: { width: 60, height: 8,  color: [255, 255, 255], text: 'Text' },
     scroll_text: { width: 64, height: 8,  color: [255, 200, 0], text: 'Scrolling text', speed: 2.0, loop_count: 0 },
     cpu_temp:    { width: 30, height: 8,  color: [255, 100, 50] },
@@ -28,12 +37,14 @@
   const WIDGET_MODE_DEFAULTS = {
     single: {
       date: 60,
+      weekday: 80,
       static_text: 60,
       scroll_text: 64,
       weather: 64,
     },
     extended: {
       date: 96,
+      weekday: 110,
       static_text: 96,
       scroll_text: 112,
       weather: 128,
@@ -106,7 +117,7 @@
       width: Math.min(baseWidth, maxWidth),
       height: defaults.height ?? 8,
       font: '5x8',
-      font_size: 10,
+      font_size: FONT_SIZES['5x8'] ?? 8,
       color: [...(defaults.color ?? [255, 255, 255])],
       visible: true,
       z_index: 0,
@@ -132,8 +143,16 @@
       const g = parseInt(value.slice(3, 5), 16);
       const b = parseInt(value.slice(5, 7), 16);
       w.color = [r, g, b];
+    } else if (field === 'font') {
+      w.font = value;
+      const mappedSize = FONT_SIZES[value] ?? 10;
+      w.font_size = mappedSize;
+    } else if (field === 'weekday_format' || field === 'date_format' || field === 'time_format') {
+      w[field] = value;
     } else if (['x', 'y', 'width', 'height', 'z_index', 'font_size'].includes(field)) {
       w[field] = parseInt(value) || 0;
+    } else if (field === 'blink_colon') {
+      w.blink_colon = !!value;
     } else if (['speed', 'refresh_interval', 'carousel_interval', 'ticker_speed'].includes(field)) {
       w[field] = parseFloat(value) || 0;
     } else if (field === 'visible') {
@@ -238,6 +257,11 @@
             <option value="%H:%M" ${w.time_format === '%H:%M' ? 'selected' : ''}>HH:MM</option>
             <option value="%H:%M:%S" ${w.time_format === '%H:%M:%S' ? 'selected' : ''}>HH:MM:SS</option>
           </select>
+          <div class="form-check form-switch mt-2">
+            <input class="form-check-input" type="checkbox" ${w.blink_colon ? 'checked' : ''}
+                   onchange="designerUpdateWidget('${w.id}','blink_colon',this.checked)">
+            <label class="form-check-label small text-secondary">Blink colon</label>
+          </div>
         </div>`;
       case 'date':
         return `<div class="mt-1">
@@ -245,7 +269,17 @@
           <select class="form-select form-select-sm bg-dark text-white border-secondary"
                   onchange="designerUpdateWidget('${w.id}','date_format',this.value)">
             <option value="%d-%m-%Y" ${w.date_format === '%d-%m-%Y' ? 'selected' : ''}>DD-MM-YYYY</option>
+            <option value="%d %b %Y" ${w.date_format === '%d %b %Y' ? 'selected' : ''}>DD Month YYYY</option>
             <option value="%Y-%m-%d" ${w.date_format === '%Y-%m-%d' ? 'selected' : ''}>YYYY-MM-DD</option>
+          </select>
+        </div>`;
+      case 'weekday':
+        return `<div class="mt-1">
+          <label class="form-label small text-secondary mb-0">Weekday Format</label>
+          <select class="form-select form-select-sm bg-dark text-white border-secondary"
+                  onchange="designerUpdateWidget('${w.id}','weekday_format',this.value)">
+            <option value="%A" ${w.weekday_format === '%A' ? 'selected' : ''}>Long (Monday)</option>
+            <option value="%a" ${w.weekday_format === '%a' ? 'selected' : ''}>Short (Mon)</option>
           </select>
         </div>`;
       case 'static_text':
