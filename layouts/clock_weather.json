@@ -2,19 +2,20 @@
   "name": "clock_weather",
   "widgets": [
     {
-      "type": "weather",
-      "x": 0,
-      "y": 0,
-      "width": 64,
-      "height": 32,
       "color": [
         0,
         200,
         255
       ],
-      "z_index": 0,
+      "height": 32,
       "id": "wx1",
-      "mode": "clock_weather"
+      "mode": "clock_weather",
+      "type": "weather",
+      "width": 64,
+      "x": 0,
+      "y": 0,
+      "z_index": 0,
+      "visible": true
     }
   ]
 }

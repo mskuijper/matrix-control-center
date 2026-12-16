@@ -52,6 +52,14 @@ def set_brightness():
     return jsonify({"brightness": value})
 
 
+@api_bp.post("/matrix/mode")
+def set_matrix_mode():
+    data = request.get_json(force=True)
+    mode = str(data.get("mode", "single"))
+    ok = _svc("matrix_service").set_mode(mode)
+    return jsonify({"ok": ok, "mode": mode, "matrix_mode": _svc("matrix_service").mode})
+
+
 @api_bp.post("/matrix/clear")
 def clear_matrix():
     engine = _svc("display_engine")

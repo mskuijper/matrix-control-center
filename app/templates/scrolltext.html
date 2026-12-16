@@ -4,8 +4,23 @@
 {% block content %}
 <div class="row g-4">
 
+  <!-- Preview -->
+  <div class="col-12">
+    <div class="card bg-dark border-secondary dashboard-preview-card">
+      <div class="card-header"><i class="bi bi-display me-2 text-info"></i>Matrix Preview</div>
+      <div class="card-body d-flex justify-content-center">
+        <div class="matrix-container">
+          <canvas id="matrix-canvas"></canvas>
+        </div>
+      </div>
+      <div class="card-footer">
+        <div class="text-secondary small">The preview shows the live matrix output after clicking Display Now.</div>
+      </div>
+    </div>
+  </div>
+
   <!-- Controls -->
-  <div class="col-12 col-lg-5">
+  <div class="col-12">
     <div class="card bg-dark border-secondary">
       <div class="card-header"><i class="bi bi-text-left me-2 text-info"></i>Scrolling Text</div>
       <div class="card-body d-flex flex-column gap-3">
@@ -63,21 +78,6 @@
         <button class="btn btn-outline-secondary" id="btn-save-preset">
           <i class="bi bi-floppy me-2"></i>Save as Layout
         </button>
-      </div>
-    </div>
-  </div>
-
-  <!-- Preview -->
-  <div class="col-12 col-lg-7">
-    <div class="card bg-dark border-secondary">
-      <div class="card-header"><i class="bi bi-display me-2 text-info"></i>Matrix Preview</div>
-      <div class="card-body d-flex justify-content-center">
-        <div class="matrix-container">
-          <canvas id="matrix-canvas"></canvas>
-        </div>
-      </div>
-      <div class="card-footer">
-        <div class="text-secondary small">The preview shows the live matrix output after clicking Display Now.</div>
       </div>
     </div>
   </div>

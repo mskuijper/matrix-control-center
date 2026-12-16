@@ -25,15 +25,68 @@
                    mode: 'current', carousel_interval: 3.0, ticker_speed: 1.5, lang: 'en' },
   };
 
+  const WIDGET_MODE_DEFAULTS = {
+    single: {
+      date: 60,
+      static_text: 60,
+      scroll_text: 64,
+      weather: 64,
+    },
+    extended: {
+      date: 96,
+      static_text: 96,
+      scroll_text: 112,
+      weather: 128,
+    },
+  };
+
   // ----------------------------------------------------------------
   // Preview
   // ----------------------------------------------------------------
 
   const preview = new MatrixPreview('matrix-canvas', { ledSize: 10, gap: 1 });
+  const matrixModeSelect = document.getElementById('designer-matrix-mode');
+  const previewDimensionLabel = document.getElementById('preview-dimension-label');
+  const MAX_MATRIX_WIDTH = 128;
+  const MAX_MATRIX_HEIGHT = 32;
+  let currentMatrixMode = 'single';
+
+  function getMatrixBounds() {
+    const isExtended = currentMatrixMode === 'extended';
+    const maxX = isExtended ? 127 : 63;
+    const maxY = 31;
+    const maxWidth = isExtended ? 128 : 64;
+    return { maxX, maxY, maxWidth, cols: maxWidth, rows: MAX_MATRIX_HEIGHT };
+  }
+
+  function refreshMatrixDimensions() {
+    const { cols, rows } = getMatrixBounds();
+    preview.setSize(cols, rows);
+    if (previewDimensionLabel) {
+      previewDimensionLabel.textContent = `${cols}×${rows}`;
+    }
+    renderWidgetList();
+  }
+
   // Also listen for live matrix frames
   const matSocket = io('/matrix', { transports: ['websocket'] });
   matSocket.on('frame_update', (data) => {
-    if (data && data.frame) preview.renderFrame(data.frame);
+    if (data && data.frame) {
+      if (data.matrix_width && data.matrix_height) {
+        preview.setSize(data.matrix_width, data.matrix_height);
+        if (previewDimensionLabel) {
+          previewDimensionLabel.textContent = `${data.matrix_width}×${data.matrix_height}`;
+        }
+        if (data.matrix_width > 64) {
+          currentMatrixMode = 'extended';
+          if (matrixModeSelect) matrixModeSelect.value = 'extended';
+        } else {
+          currentMatrixMode = 'single';
+          if (matrixModeSelect) matrixModeSelect.value = 'single';
+        }
+      }
+      preview.renderFrame(data.frame);
+    }
   });
 
   // ----------------------------------------------------------------
@@ -42,12 +95,15 @@
 
   function addWidget(type) {
     const defaults = WIDGET_DEFAULTS[type] || {};
+    const { maxWidth } = getMatrixBounds();
+    const modeDefaults = WIDGET_MODE_DEFAULTS[currentMatrixMode] || {};
+    const baseWidth = modeDefaults[type] ?? defaults.width ?? 20;
     const widget = {
       id: `w${nextId++}`,
       type,
       x: 0,
       y: 0,
-      width: defaults.width ?? 20,
+      width: Math.min(baseWidth, maxWidth),
       height: defaults.height ?? 8,
       font: '5x8',
       font_size: 10,
@@ -56,6 +112,7 @@
       z_index: 0,
       refresh_interval: 1.0,
       ...defaults,
+      width: Math.min(baseWidth, maxWidth),
     };
     widgets.push(widget);
     renderWidgetList();
@@ -99,6 +156,8 @@
     if (!container) return;
     container.innerHTML = '';
 
+    const { maxX, maxY, maxWidth } = getMatrixBounds();
+
     if (widgets.length === 0) {
       container.innerHTML = '<div class="text-secondary small text-center py-3">No widgets. Add one above.</div>';
       return;
@@ -126,22 +185,22 @@
             <div class="col-3">
               <label class="form-label small text-secondary mb-0">X</label>
               <input type="number" class="form-control form-control-sm bg-dark text-white border-secondary"
-                     value="${w.x}" min="0" max="63" onchange="designerUpdateWidget('${w.id}','x',this.value)">
+                     value="${w.x}" min="0" max="${maxX}" onchange="designerUpdateWidget('${w.id}','x',this.value)">
             </div>
             <div class="col-3">
               <label class="form-label small text-secondary mb-0">Y</label>
               <input type="number" class="form-control form-control-sm bg-dark text-white border-secondary"
-                     value="${w.y}" min="0" max="31" onchange="designerUpdateWidget('${w.id}','y',this.value)">
+                     value="${w.y}" min="0" max="${maxY}" onchange="designerUpdateWidget('${w.id}','y',this.value)">
             </div>
             <div class="col-3">
               <label class="form-label small text-secondary mb-0">W</label>
               <input type="number" class="form-control form-control-sm bg-dark text-white border-secondary"
-                     value="${w.width}" min="1" max="64" onchange="designerUpdateWidget('${w.id}','width',this.value)">
+                     value="${w.width}" min="1" max="${maxWidth}" onchange="designerUpdateWidget('${w.id}','width',this.value)">
             </div>
             <div class="col-3">
               <label class="form-label small text-secondary mb-0">H</label>
               <input type="number" class="form-control form-control-sm bg-dark text-white border-secondary"
-                     value="${w.height}" min="1" max="32" onchange="designerUpdateWidget('${w.id}','height',this.value)">
+                     value="${w.height}" min="1" max="${MAX_MATRIX_HEIGHT}" onchange="designerUpdateWidget('${w.id}','height',this.value)">
             </div>
           </div>
           <div class="row g-1 mb-1">
@@ -277,6 +336,37 @@
   window.designerRemoveWidget  = (id) => { removeWidget(id); };
   window.renderWidgetListPublic = () => { renderWidgetList(); };
 
+  matrixModeSelect?.addEventListener('change', async function() {
+    currentMatrixMode = this.value;
+    refreshMatrixDimensions();
+    await fetch('/api/matrix/mode', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ mode: currentMatrixMode }),
+    });
+  });
+
+  function setMatrixMode(mode) {
+    currentMatrixMode = mode === 'extended' ? 'extended' : 'single';
+    if (matrixModeSelect) matrixModeSelect.value = currentMatrixMode;
+    if (previewDimensionLabel) {
+      const dims = getMatrixBounds();
+      previewDimensionLabel.textContent = `${dims.cols}×${dims.rows}`;
+    }
+    widgets = widgets.map(w => {
+      const defaults = WIDGET_DEFAULTS[w.type] || {};
+      const modeDefaults = WIDGET_MODE_DEFAULTS[currentMatrixMode] || {};
+      const preferred = modeDefaults[w.type] ?? defaults.width ?? w.width ?? 20;
+      const nextWidth = Math.min(preferred, getMatrixBounds().maxWidth);
+      return {
+        ...w,
+        width: Math.min(Math.max(1, Number(w.width) || nextWidth), getMatrixBounds().maxWidth),
+        x: Math.min(Math.max(0, Number(w.x) || 0), getMatrixBounds().maxX),
+      };
+    });
+    refreshMatrixDimensions();
+  }
+
   // ----------------------------------------------------------------
   // Layout operations
   // ----------------------------------------------------------------
@@ -381,6 +471,7 @@
   // Init
   // ----------------------------------------------------------------
 
+  setMatrixMode('single');
   loadLayoutsList();
   renderWidgetList();
 

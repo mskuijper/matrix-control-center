@@ -8,6 +8,7 @@
   "matrix": {
     "rows": 32,
     "cols": 64,
+    "mode": "single",
     "chain_length": 1,
     "parallel": 1,
     "hardware_mapping": "adafruit-hat",

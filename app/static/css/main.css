@@ -43,18 +43,45 @@ body {
    Matrix preview canvas
    ---------------------------------------------------------------- */
 .matrix-container {
-  display: inline-block;
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  width: 100%;
+  max-width: 100%;
   background: #000;
   border: 1px solid #2a2a2a;
   border-radius: 8px;
   padding: 8px;
   box-shadow: 0 0 32px rgba(0, 220, 255, 0.07);
+  overflow: auto;
 }
 
 .matrix-container canvas {
   display: block;
+  max-width: 100%;
+  height: auto;
   image-rendering: pixelated;
   image-rendering: crisp-edges;
+}
+
+.dashboard-preview-card .card-body {
+  padding: 1rem;
+}
+
+.dashboard-preview-card .matrix-container {
+  width: 100%;
+  min-height: 220px;
+}
+
+.quick-link-card {
+  min-height: 140px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+
+.quick-link-card .btn {
+  width: 100%;
 }
 
 /* ----------------------------------------------------------------

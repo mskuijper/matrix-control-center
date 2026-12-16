@@ -37,12 +37,33 @@ window.MatrixPreview = (() => {
     _totalHeight() { return this._rows * (this._ledSize + this._gap) + this._gap; }
 
     _resize() {
-      this._canvas.width  = this._totalWidth();
-      this._canvas.height = this._totalHeight();
+      const totalWidth = this._totalWidth();
+      const totalHeight = this._totalHeight();
+      this._canvas.width  = totalWidth;
+      this._canvas.height = totalHeight;
+
+      const parent = this._canvas.parentElement;
+      const maxWidth = parent ? parent.clientWidth - 24 : totalWidth;
+      if (maxWidth > 0 && totalWidth > maxWidth) {
+        const scale = Math.max(0.1, maxWidth / totalWidth);
+        this._canvas.style.width = `${Math.round(totalWidth * scale)}px`;
+        this._canvas.style.height = `${Math.round(totalHeight * scale)}px`;
+      } else {
+        this._canvas.style.width = `${totalWidth}px`;
+        this._canvas.style.height = `${totalHeight}px`;
+      }
     }
 
     setLedSize(n) {
       this._ledSize = Math.max(2, Math.min(40, n));
+      this._resize();
+      if (this._lastFrame) this.renderFrame(this._lastFrame);
+      else this._drawBlank();
+    }
+
+    setSize(cols, rows) {
+      this._cols = Math.max(1, Number(cols) || 64);
+      this._rows = Math.max(1, Number(rows) || 32);
       this._resize();
       if (this._lastFrame) this.renderFrame(this._lastFrame);
       else this._drawBlank();
@@ -185,7 +206,11 @@ window.MatrixPreview = (() => {
       }
       this._socket = io(namespace, { transports: ['websocket'] });
       this._socket.on('frame_update', (data) => {
-        if (data && data.frame) this.renderFrame(data.frame);
+        if (!data || !data.frame) return;
+        if (data.matrix_width && data.matrix_height) {
+          this.setSize(data.matrix_width, data.matrix_height);
+        }
+        this.renderFrame(data.frame);
       });
       return this._socket;
     }

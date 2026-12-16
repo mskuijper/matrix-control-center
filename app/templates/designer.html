@@ -52,8 +52,15 @@
   <div class="flex-grow-1 d-flex flex-column gap-3">
     <div class="card bg-dark border-secondary">
       <div class="card-header d-flex align-items-center justify-content-between">
-        <span><i class="bi bi-display me-2 text-info"></i>Live Preview</span>
-        <div class="d-flex gap-2">
+        <div class="d-flex align-items-center gap-2">
+          <span><i class="bi bi-display me-2 text-info"></i>Live Preview</span>
+          <span class="badge rounded-pill bg-info-subtle text-info border border-info-subtle" id="preview-dimension-label">64×32</span>
+        </div>
+        <div class="d-flex align-items-center gap-2">
+          <select class="form-select form-select-sm bg-dark text-white border-secondary" id="designer-matrix-mode" style="width:170px">
+            <option value="single">64×32 (1 board)</option>
+            <option value="extended">128×32 (2 boards)</option>
+          </select>
           <button class="btn btn-sm btn-primary" id="btn-deploy">
             <i class="bi bi-broadcast me-1"></i>Deploy To Matrix
           </button>

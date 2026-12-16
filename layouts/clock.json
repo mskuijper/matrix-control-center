@@ -2,34 +2,42 @@
   "name": "clock",
   "widgets": [
     {
+      "color": [
+        0,
+        220,
+        255
+      ],
+      "font": "9x15B",
+      "font_size": 10,
+      "height": 8,
       "id": "clock1",
+      "refresh_interval": 0.5,
+      "time_format": "%H:%M",
       "type": "clock",
+      "visible": true,
+      "width": 40,
       "x": 2,
       "y": 1,
-      "width": 40,
-      "height": 8,
-      "font": "5x8",
-      "font_size": 10,
-      "color": [0, 220, 255],
-      "time_format": "%H:%M",
-      "visible": true,
-      "z_index": 0,
-      "refresh_interval": 0.5
+      "z_index": 0
     },
     {
-      "id": "date1",
-      "type": "date",
-      "x": 2,
-      "y": 11,
-      "width": 60,
-      "height": 8,
+      "color": [
+        180,
+        180,
+        180
+      ],
+      "date_format": "%d-%m-%Y",
       "font": "5x8",
       "font_size": 10,
-      "color": [180, 180, 180],
-      "date_format": "%d-%m-%Y",
+      "height": 8,
+      "id": "date1",
+      "refresh_interval": 60,
+      "type": "date",
       "visible": true,
-      "z_index": 0,
-      "refresh_interval": 60.0
+      "width": 60,
+      "x": 2,
+      "y": 11,
+      "z_index": 0
     }
   ]
 }

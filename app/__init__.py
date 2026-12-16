@@ -49,7 +49,7 @@ def create_app(config_path: str = "config.json") -> Flask:
     fan = FanService(cfg["fan"], db)
     layout_svc = LayoutService(db)
     engine = DisplayEngine(cfg, socketio)
-    matrix_svc = MatrixService(engine, layout_svc, db)
+    matrix_svc = MatrixService(engine, layout_svc, db, cfg)
     weather_svc = WeatherService(cfg.get("weather", {}), db)
 
     app.extensions["db_service"] = db
@@ -103,7 +103,7 @@ def _load_config(path: str) -> dict[str, Any]:
 def _default_config() -> dict[str, Any]:
     return {
         "app": {"host": "0.0.0.0", "port": 5000, "debug": False, "secret_key": "dev"},
-        "matrix": {"rows": 32, "cols": 64, "brightness": 80, "simulation_mode": True, "fps": 20},
+        "matrix": {"rows": 32, "cols": 64, "chain_length": 1, "brightness": 80, "simulation_mode": True, "fps": 20, "mode": "single"},
         "fan": {"enabled": True, "gpio_pin": 18, "temp_on": 65.0, "temp_off": 55.0, "auto_mode": True, "simulation_mode": True},
         "display": {"fps": 20, "default_layout": "clock"},
         "database": {"path": "database/matrix.db"},

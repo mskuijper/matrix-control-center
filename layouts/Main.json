@@ -1,0 +1,49 @@
+{
+  "name": "Main",
+  "widgets": [
+    {
+      "carousel_interval": 3,
+      "color": [
+        0,
+        200,
+        255
+      ],
+      "font": "5x8",
+      "font_size": 10,
+      "height": 32,
+      "id": "w1",
+      "lang": "en",
+      "mode": "carousel",
+      "refresh_interval": 1,
+      "ticker_speed": 1.5,
+      "type": "weather",
+      "visible": true,
+      "width": 128,
+      "x": 0,
+      "y": 0,
+      "z_index": 0
+    },
+    {
+      "carousel_interval": 3,
+      "color": [
+        0,
+        200,
+        255
+      ],
+      "font": "5x8",
+      "font_size": 10,
+      "height": 32,
+      "id": "w5",
+      "lang": "en",
+      "mode": "carousel",
+      "refresh_interval": 1,
+      "ticker_speed": 1.5,
+      "type": "weather",
+      "visible": true,
+      "width": 128,
+      "x": 35,
+      "y": 0,
+      "z_index": 0
+    }
+  ]
+}

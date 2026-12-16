@@ -73,10 +73,17 @@ class DisplayEngine:
         self._fps: int = config.get("display", {}).get("fps", 20)
         self._simulation: bool = config.get("matrix", {}).get("simulation_mode", True)
 
-        matrix_cfg = config.get("matrix", {})
+        matrix_cfg = dict(config.get("matrix", {}))
+        self.chain_length = int(matrix_cfg.get("chain_length", 1))
+        self._panel_cols = self._compute_panel_cols(matrix_cfg.get("cols", 64), self.chain_length, matrix_cfg.get("panel_cols"))
+        matrix_cfg.setdefault("cols", 64)
+        matrix_cfg.setdefault("rows", 32)
+        matrix_cfg["panel_cols"] = self._panel_cols
+        matrix_cfg["chain_length"] = self.chain_length
+        self._config["matrix"] = matrix_cfg
         self.fb = Framebuffer(
-            cols=matrix_cfg.get("cols", 64),
-            rows=matrix_cfg.get("rows", 32),
+            cols=int(matrix_cfg.get("cols", 64)),
+            rows=int(matrix_cfg.get("rows", 32)),
         )
         self.fb.brightness = matrix_cfg.get("brightness", 80) / 100.0
         self.renderer = Renderer(self.fb)
@@ -105,21 +112,59 @@ class DisplayEngine:
     # Hardware init
     # ------------------------------------------------------------------
 
+    @staticmethod
+    def _compute_panel_cols(cols: int, chain_length: int, panel_cols: Any = None) -> int:
+        if panel_cols is not None:
+            return int(panel_cols)
+        if chain_length > 1:
+            return int(max(1, cols // max(1, chain_length)))
+        return int(max(1, cols))
+
+    def resize(self, cols: int, rows: int, chain_length: int | None = None) -> None:
+        new_chain_length = chain_length if chain_length is not None else self.chain_length
+        self.chain_length = int(max(1, new_chain_length))
+        matrix_cfg = dict(self._config.get("matrix", {}))
+        panel_cols = self._compute_panel_cols(
+            cols if cols is not None else int(matrix_cfg.get("cols", 64)),
+            self.chain_length,
+            matrix_cfg.get("panel_cols"),
+        )
+        matrix_cfg.update({
+            "cols": int(cols),
+            "rows": int(rows),
+            "panel_cols": panel_cols,
+            "chain_length": self.chain_length,
+        })
+        self._config["matrix"] = matrix_cfg
+        self._panel_cols = panel_cols
+
+        if self._hw_matrix is not None and not self._simulation:
+            self._hw_matrix = None
+            self._hw_canvas = None
+            self._init_hardware(matrix_cfg)
+
+        old_fb = self.fb
+        self.fb = Framebuffer(cols=int(cols), rows=int(rows))
+        self.fb.brightness = old_fb.brightness
+        self.renderer = Renderer(self.fb)
+        self._push_to_browser()
+
     def _init_hardware(self, cfg: dict[str, Any]) -> None:
         rows = cfg.get("rows", 32)
-        cols = cfg.get("cols", 64)
+        panel_cols = self._compute_panel_cols(cfg.get("cols", 64), int(cfg.get("chain_length", 1)), cfg.get("panel_cols"))
+        cols = int(cfg.get("cols", panel_cols))
         hw_mapping = cfg.get("hardware_mapping", "adafruit-hat")
         brightness = cfg.get("brightness", 80)
         slowdown = cfg.get("gpio_slowdown", 4)
 
         logger.info(
-            "Hardware init: rows=%d cols=%d hardware_mapping=%s brightness=%d gpio_slowdown=%d",
-            rows, cols, hw_mapping, brightness, slowdown,
+            "Hardware init: rows=%d cols=%d panel_cols=%d chain_length=%d hardware_mapping=%s brightness=%d gpio_slowdown=%d",
+            rows, cols, panel_cols, cfg.get("chain_length", 1), hw_mapping, brightness, slowdown,
         )
         try:
             options = RGBMatrixOptions()
             options.rows = rows
-            options.cols = cols
+            options.cols = panel_cols
             options.chain_length = cfg.get("chain_length", 1)
             options.parallel = cfg.get("parallel", 1)
             options.hardware_mapping = hw_mapping
@@ -133,8 +178,8 @@ class DisplayEngine:
             # return value of SwapOnVSync() to avoid exhausting the 2-canvas pool.
             self._hw_canvas = self._hw_matrix.CreateFrameCanvas()
             logger.info(
-                "Hardware matrix initialised: %dx%d hw_mapping=%s gpio_slowdown=%d",
-                cols, rows, hw_mapping, slowdown,
+                "Hardware matrix initialised: %dx%d (panel cols=%d, chain_length=%d) hw_mapping=%s gpio_slowdown=%d",
+                cols, rows, panel_cols, cfg.get("chain_length", 1), hw_mapping, slowdown,
             )
         except Exception as exc:
             logger.warning("Hardware matrix init failed: %s — continuing in sim mode", exc)
@@ -225,7 +270,15 @@ class DisplayEngine:
     def _push_to_browser(self) -> None:
         try:
             flat = self.fb.get_flat_frame()
-            self._socketio.emit("frame_update", {"frame": flat}, namespace="/matrix")
+            self._socketio.emit(
+                "frame_update",
+                {
+                    "frame": flat,
+                    "matrix_width": self.fb.cols,
+                    "matrix_height": self.fb.rows,
+                },
+                namespace="/matrix",
+            )
         except Exception:
             pass
 
