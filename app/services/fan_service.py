@@ -27,12 +27,19 @@ def _read_temp() -> float:
 
 
 class FanService:
-    def __init__(self, config: dict[str, Any], db_service: Any) -> None:
+    def __init__(
+        self,
+        config: dict[str, Any],
+        db_service: Any,
+        *,
+        defer_gpio_init: bool = False,
+    ) -> None:
         global fan_service
         fan_service = self
 
         self._config = config
         self._db = db_service
+        self._enabled: bool = bool(config.get("enabled", True))
         self._gpio_pin: int = config.get("gpio_pin", 18)
         self._temp_on: float = float(
             db_service.get_setting("fan_temp_on") or config.get("temp_on", 65.0)
@@ -44,8 +51,12 @@ class FanService:
             int(db_service.get_setting("fan_auto_mode") or "1")
         )
         self._simulation: bool = config.get("simulation_mode", True)
+        self._defer_gpio_init = defer_gpio_init
 
         self._fan_on: bool = False
+        self._requested_fan_on: bool = False
+        self._last_command_ok: bool = True
+        self._last_command_error: Optional[str] = None
         self._current_temp: float = 0.0
         self._start_time: Optional[float] = None
         self._total_runtime: float = 0.0
@@ -55,11 +66,16 @@ class FanService:
         self._lock = threading.Lock()
 
         self._fan_logger = self._setup_fan_logger()
-        self._gpio = self._init_gpio()
+        self._gpio = None if self._defer_gpio_init else self._init_gpio()
 
     # ------------------------------------------------------------------
     # GPIO
     # ------------------------------------------------------------------
+
+    def _ensure_gpio_initialized(self) -> None:
+        if self._gpio is not None or self._simulation:
+            return
+        self._gpio = self._init_gpio()
 
     def _init_gpio(self) -> Any:
         if self._simulation:
@@ -102,6 +118,10 @@ class FanService:
             return self._fan_on
 
     @property
+    def enabled(self) -> bool:
+        return self._enabled
+
+    @property
     def current_temp(self) -> float:
         with self._lock:
             return self._current_temp
@@ -137,42 +157,93 @@ class FanService:
     # Fan control
     # ------------------------------------------------------------------
 
-    def turn_on(self) -> None:
+    def turn_on(self) -> bool:
+        if not self._enabled:
+            with self._lock:
+                self._requested_fan_on = True
+                self._last_command_ok = False
+                self._last_command_error = "fan_disabled"
+            self._fan_logger.warning("Fan ON requested while fan subsystem is disabled")
+            return False
+
         with self._lock:
+            self._requested_fan_on = True
             if self._fan_on:
-                return
-            self._fan_on = True
-            self._start_time = time.monotonic()
-            self._start_count += 1
+                self._last_command_ok = True
+                self._last_command_error = None
+                return True
+
         if self._gpio:
             try:
                 self._gpio.on()
-            except Exception:
-                pass
+            except Exception as exc:
+                with self._lock:
+                    self._fan_on = False
+                    self._last_command_ok = False
+                    self._last_command_error = str(exc)
+                self._fan_logger.error("Fan ON command failed: %s", exc)
+                return False
+        elif not self._simulation:
+            with self._lock:
+                self._fan_on = False
+                self._last_command_ok = False
+                self._last_command_error = "gpio_unavailable"
+            self._fan_logger.error("Fan ON command failed: GPIO unavailable")
+            return False
+
+        with self._lock:
+            self._fan_on = True
+            self._start_time = time.monotonic()
+            self._start_count += 1
+            self._last_command_ok = True
+            self._last_command_error = None
         self._fan_logger.info("Fan ON (temp=%.1f°C)", self._current_temp)
         self._db.log_fan_metric(self._current_temp, True)
+        return True
 
-    def turn_off(self) -> None:
+    def turn_off(self) -> bool:
         with self._lock:
-            if not self._fan_on:
-                return
-            self._fan_on = False
-            if self._start_time:
-                self._total_runtime += time.monotonic() - self._start_time
-                self._start_time = None
+            self._requested_fan_on = False
+            was_on = self._fan_on
+            current_temp = self._current_temp
+
         if self._gpio:
             try:
                 self._gpio.off()
-            except Exception:
-                pass
-        self._fan_logger.info("Fan OFF (temp=%.1f°C)", self._current_temp)
-        self._db.log_fan_metric(self._current_temp, False)
+            except Exception as exc:
+                with self._lock:
+                    self._last_command_ok = False
+                    self._last_command_error = str(exc)
+                self._fan_logger.error("Fan OFF command failed: %s", exc)
+                return False
+        elif not self._simulation:
+            with self._lock:
+                self._last_command_ok = False
+                self._last_command_error = "gpio_unavailable"
+            self._fan_logger.error("Fan OFF command failed: GPIO unavailable")
+            return False
+
+        with self._lock:
+            self._fan_on = False
+            if was_on and self._start_time:
+                self._total_runtime += time.monotonic() - self._start_time
+                self._start_time = None
+            self._last_command_ok = True
+            self._last_command_error = None
+
+        if was_on:
+            self._fan_logger.info("Fan OFF (temp=%.1f°C)", current_temp)
+            self._db.log_fan_metric(current_temp, False)
+        return True
 
     # ------------------------------------------------------------------
     # Background thread
     # ------------------------------------------------------------------
 
     def start(self) -> None:
+        if self._running:
+            return
+        self._ensure_gpio_initialized()
         self._running = True
         self._thread = threading.Thread(
             target=self._loop, name="fan-service", daemon=True
@@ -189,11 +260,13 @@ class FanService:
             temp = _read_temp()
             with self._lock:
                 self._current_temp = temp
-            if self._auto_mode:
+            if self._enabled and self._auto_mode:
                 if temp >= self._temp_on and not self._fan_on:
                     self.turn_on()
                 elif temp <= self._temp_off and self._fan_on:
                     self.turn_off()
+            elif not self._enabled and self._fan_on:
+                self.turn_off()
             # Persist a temperature sample every 60 s regardless of state changes.
             now = time.monotonic()
             if now - _last_sample >= 60.0:
@@ -210,6 +283,12 @@ class FanService:
             runtime = self._total_runtime
             if self._fan_on and self._start_time:
                 runtime += time.monotonic() - self._start_time
+            fan_on = self._fan_on
+            current_temp = self._current_temp
+            auto_mode = self._auto_mode
+            requested_fan_on = self._requested_fan_on
+            last_command_ok = self._last_command_ok
+            last_command_error = self._last_command_error
 
         rows = self._db.execute(
             "SELECT AVG(temperature) as avg_t, MAX(temperature) as max_t "
@@ -225,9 +304,14 @@ class FanService:
         today_starts = (today_rows[0]["starts"] or 0) if today_rows else 0
 
         return {
-            "fan_on": self._fan_on,
-            "current_temp": round(self._current_temp, 1),
-            "auto_mode": self._auto_mode,
+            "enabled": self._enabled,
+            "fan_on": fan_on,
+            "requested_fan_on": requested_fan_on,
+            "last_command_ok": last_command_ok,
+            "last_command_error": last_command_error,
+            "physical_verified": False,
+            "current_temp": round(current_temp, 1),
+            "auto_mode": auto_mode,
             "temp_on": self._temp_on,
             "temp_off": self._temp_off,
             "total_runtime_s": round(runtime, 1),
