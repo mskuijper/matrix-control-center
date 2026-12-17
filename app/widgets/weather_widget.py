@@ -322,40 +322,71 @@ class WeatherWidget(BaseWidget):
 
     def _draw_today(self, renderer: "Renderer", svc: Any) -> None:
         fc = svc.get_daily_forecast()
+        cur = svc.get_current()
         if not fc:
             self._draw_current(renderer, svc)
             return
+
         today = fc[0]
-        renderer.draw_text(self.x + 1, self.y, "TODAY", (200, 200, 200), "5x8")
-        icon_sz = min(14, self.height - 12)
-        self._blit(renderer, today["icon"], self.x + 1, self.y + 10, icon_sz)
-        tx = self.x + icon_sz + 3
-        renderer.draw_text(tx, self.y + 10,
-                           f"{today['temp_max']:.0f}\u00b0", self._wx_color, "5x8")
-        renderer.draw_text(tx, self.y + 20,
-                           f"{today['temp_min']:.0f}\u00b0", (110, 110, 140), "5x8")
+        label = "NOW"
+        renderer.draw_text(self.x + 1, self.y, label, (200, 200, 200), "5x8")
+
+        icon_sz = 12
+        self._blit(renderer, today["icon"], self.x + 1, self.y + 9, icon_sz)
+
+        temp_x = self.x + 18
+        renderer.draw_text(temp_x, self.y + 2,
+                           f"{today['temp_max']:.0f}\u00b0C", self._wx_color, "9x18")
+        renderer.draw_text(temp_x, self.y + 23,
+                           f"Low {today['temp_min']:.0f}\u00b0C", (160, 170, 205), "5x8")
+
+        if cur:
+            renderer.draw_text(self.x + 62, self.y,
+                               f"Feels {cur['feels_like']:.1f}\u00b0C",
+                               (160, 200, 255), "5x8")
+            renderer.draw_text(self.x + 62, self.y + 9,
+                               f"Wind {cur['wind_compass']} {cur['wind_speed']:.1f}",
+                               (120, 220, 150), "5x8")
+            renderer.draw_text(self.x + 62, self.y + 18,
+                               f"Hum {cur['humidity']}%",
+                               (180, 180, 200), "5x8")
 
     # ── Mode: carousel ────────────────────────────────────────────────────────
 
     def _draw_carousel(self, renderer: "Renderer", svc: Any) -> None:
         fc = svc.get_daily_forecast()
+        cur = svc.get_current()
         if not fc:
             self._draw_current(renderer, svc)
             return
+
         now = time.monotonic()
-        if now - self._carousel_last >= self._carousel_interval:
+        if now - self._carousel_last >= self._carousel_interval * 1.3:
             self._carousel_idx = (self._carousel_idx + 1) % len(fc)
             self._carousel_last = now
         day = fc[self._carousel_idx]
-        label = "TODAY" if self._carousel_idx == 0 else day["day"].upper()
+        label = "NOW" if self._carousel_idx == 0 else day["day"].upper()
         renderer.draw_text(self.x + 1, self.y, label, (200, 200, 200), "5x8")
-        icon_sz = min(14, self.height - 12)
-        self._blit(renderer, day["icon"], self.x + 1, self.y + 10, icon_sz)
-        tx = self.x + icon_sz + 3
-        renderer.draw_text(tx, self.y + 10,
-                           f"{day['temp_max']:.0f}\u00b0", self._wx_color, "5x8")
-        renderer.draw_text(tx, self.y + 20,
-                           f"{day['temp_min']:.0f}\u00b0", (110, 110, 140), "5x8")
+
+        icon_sz = 12
+        self._blit(renderer, day["icon"], self.x + 1, self.y + 9, icon_sz)
+
+        temp_x = self.x + 18
+        renderer.draw_text(temp_x, self.y + 2,
+                           f"{day['temp_max']:.0f}\u00b0C", self._wx_color, "9x18")
+        renderer.draw_text(temp_x, self.y + 23,
+                           f"Low {day['temp_min']:.0f}\u00b0C", (160, 170, 205), "5x8")
+
+        if self._carousel_idx == 0 and cur:
+            renderer.draw_text(self.x + 62, self.y,
+                               f"Feels {cur['feels_like']:.1f}\u00b0C",
+                               (160, 200, 255), "5x8")
+            renderer.draw_text(self.x + 62, self.y + 9,
+                               f"Wind {cur['wind_compass']} {cur['wind_speed']:.1f}",
+                               (120, 220, 150), "5x8")
+            renderer.draw_text(self.x + 62, self.y + 18,
+                               f"Hum {cur['humidity']}%",
+                               (180, 180, 200), "5x8")
 
     # ── Mode: ticker (en / nl) ────────────────────────────────────────────────
 
